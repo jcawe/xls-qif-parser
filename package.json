@@ -29,7 +29,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "start": "npm run build && electron ./dist/main.js --inspect=9229 --debug-brk",
+    "start": "npm run build && electron ./dist/main.js --inspect=9229",
     "pack": "npm run build && electron-builder --dir",
     "test": "jest"
   },
