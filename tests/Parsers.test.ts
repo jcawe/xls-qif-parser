@@ -33,11 +33,17 @@ describe("SheetQifParser", () => {
         expect(parse([["31/02/2022", "X", 1]])[0].details[0].value).toBe("Invalid date");
     });
 
-    // Known bugs: enable these when they are fixed
-    it.skip("converts a real Excel date cell", () => {
+    it("converts a real Excel date cell", () => {
         const [line] = parse([[new Date(2022, 2, 5), "Compra", -1]]);
         expect(line.details[0].value).toBe("03/05/2022");
     });
+
+    it("keeps the day of a date read slightly before midnight", () => {
+        const cell = { t: "d" as const, v: new Date(2022, 2, 4, 23, 59, 16) };
+        expect(new SheetQifParser(schema).createDetail(cell, 0).value).toBe("03/05/2022");
+    });
+
+    // Known bug: enable this when it is fixed
 
     it.skip("does not crash on an empty cell", () => {
         expect(() => parse([["05/03/2022", undefined, 1]])).not.toThrow();
