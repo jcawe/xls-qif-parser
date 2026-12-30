@@ -19,9 +19,12 @@ const menuTemplate: Electron.MenuItemConstructorOptions = {
   ],
 };
 
+// The views load the compiled scripts with require(), so they need Node access
+const webPreferences = { nodeIntegration: true, contextIsolation: false };
+
 function createWindow() {
   // Create the browser window.
-  mainWindow = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: true } });
+  mainWindow = new BrowserWindow({ show: false, webPreferences });
 
   mainWindow.setMenu(Menu.buildFromTemplate([
     menuTemplate,
@@ -71,7 +74,7 @@ app.on("activate", () => {
 // code. You can also put them in separate files and require them here.
 
 function createModalWindow(viewPath: string): Electron.BrowserWindow {
-  let auxWindow = new BrowserWindow({ parent: mainWindow, modal: true, show: false });
+  let auxWindow = new BrowserWindow({ parent: mainWindow, modal: true, show: false, webPreferences });
   auxWindow.webContents.loadURL(url.format({
     pathname: path.join(__dirname, viewPath),
     protocol: "file:",
@@ -83,7 +86,11 @@ function createModalWindow(viewPath: string): Electron.BrowserWindow {
   ]));
 
   auxWindow.once("ready-to-show", () => auxWindow.show());
-  auxWindow.on("close", () => auxWindow.webContents.send("close"));
+  // Keep the window open until it has sent back its changes (see "update:file")
+  auxWindow.once("close", (e) => {
+    e.preventDefault();
+    auxWindow.webContents.send("close");
+  });
   return auxWindow;
 }
 
@@ -97,4 +104,9 @@ ipcMain.on("window:detail", (e, text: string, file: QifFile) => {
 
 ipcMain.on("update:file", (e, file: QifFile, filename: string) => {
   mainWindow.webContents.send("update:file", file, filename);
+  BrowserWindow.fromWebContents(e.sender).destroy();
 });
+
+ipcMain.handle("dialog:open", (e, options: Electron.OpenDialogOptions) => dialog.showOpenDialog(mainWindow, options));
+
+ipcMain.handle("dialog:save", (e, options: Electron.SaveDialogOptions) => dialog.showSaveDialog(mainWindow, options));
