@@ -1,4 +1,5 @@
-// End-to-end check of a packaged build: load an xlsx, reverse the sign, save the QIF.
+// End-to-end check of a packaged build: load two xlsx files, remove one, open the detail,
+// reverse the sign and save the QIF.
 // Usage: node tests/e2e/smoke.js <executable> [extra args...]
 // The native file dialogs are replaced through the main-process inspector.
 const assert = require("assert");
@@ -11,7 +12,10 @@ const XLSX = require("xlsx");
 const [exe, ...extraArgs] = process.argv.slice(2);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qif-e2e-"));
 const input = path.join(dir, "movements.xlsx");
+const discarded = path.join(dir, "discarded.xlsx");
 const output = path.join(dir, "result.qif");
+// Must be shown and saved as text, never interpreted as HTML
+const concept = '<img src="x" onerror="window.injected = true">';
 const PORT = 9229;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,9 +58,13 @@ async function connect() {
 }
 
 (async () => {
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["05/03/2022", "Purchase", -10]]), "s");
-    XLSX.writeFile(workbook, input);
+    const createWorkbook = (file, rows) => {
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "s");
+        XLSX.writeFile(workbook, file);
+    };
+    createWorkbook(input, [["05/03/2022", concept, -10]]);
+    createWorkbook(discarded, [["06/03/2022", "Discarded", -99]]);
 
     const app = spawn(exe, [...extraArgs, `--inspect=${PORT}`], { stdio: "inherit" });
     try {
@@ -64,21 +72,27 @@ async function connect() {
         await until("the main window", () => evaluate(
             `return main() && run(main(), "!!document.getElementById('btnAdd').onclick")`));
         await evaluate(`
-            electron.dialog.showOpenDialog = async () => ({ filePaths: [${JSON.stringify(input)}] });
+            electron.dialog.showOpenDialog = async () => ({ filePaths: ${JSON.stringify([input, discarded])} });
             electron.dialog.showSaveDialog = async () => ({ filePath: ${JSON.stringify(output)} });
             await run(main(), "document.getElementById('btnAdd').click()");`);
-        await until("the file in the list", () => evaluate(
+        await until("both files in the list", () => evaluate(
+            `return run(main(), "document.querySelectorAll('#fileList li').length === 2")`));
+        await evaluate(`await run(main(), "document.querySelectorAll('#fileList li a')[2].click()")`);
+        await until("one file in the list", () => evaluate(
             `return run(main(), "document.querySelectorAll('#fileList li').length === 1")`));
 
         await evaluate(`await run(main(), "document.querySelector('#fileList li a:last-child').click()")`);
         await until("the detail rows", () => evaluate(
             `return detail() && run(detail(), "document.getElementById('table').rows.length === 2")`));
+        await wait(1000);
+        assert.strictEqual(await evaluate(`return run(detail(), "window.injected === true")`), false,
+            "HTML from the spreadsheet was executed");
         await evaluate(`await run(detail(), "document.getElementById('btnReverseAll').click()"); detail().close();`);
         await until("the detail window to close", () => evaluate("return !detail()"));
 
         await evaluate(`await run(main(), "document.getElementById('btnSave').click()")`);
         const qif = await until("the QIF file", async () => fs.readFileSync(output, "utf8"));
-        assert.strictEqual(qif, "!Type:Bank\nD03/05/2022\nPPurchase\nT10\n^\n");
+        assert.strictEqual(qif, `!Type:Bank\nD03/05/2022\nP${concept}\nT10\n^\n`);
         console.log("OK: the packaged application produced the expected QIF");
         evaluate("electron.app.exit(0)").catch(() => undefined);
         await wait(2000);

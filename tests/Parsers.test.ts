@@ -43,10 +43,25 @@ describe("SheetQifParser", () => {
         expect(new SheetQifParser(schema).createDetail(cell, 0).value).toBe("03/05/2022");
     });
 
-    // Known bug: enable this when it is fixed
+    it("leaves the value empty for a missing cell", () => {
+        const [line] = parse([[undefined, undefined, 1], ["05/03/2022", "A", undefined]]);
+        expect(line.toString()).toBe("D\nP\nT1\n");
+    });
 
-    it.skip("does not crash on an empty cell", () => {
-        expect(() => parse([["05/03/2022", undefined, 1]])).not.toThrow();
+    it("keeps the three columns when a whole column is empty", () => {
+        expect(parse([["05/03/2022", "A"]])[0].toString()).toBe("D03/05/2022\nPA\nT\n");
+    });
+
+    it("skips empty rows", () => {
+        expect(parse([["01/01/2022", "A", 1], [], ["02/01/2022", "B", 2]])).toHaveLength(2);
+    });
+
+    it("ignores columns outside the schema", () => {
+        expect(parse([["05/03/2022", "A", 1, "extra"]])[0].details).toHaveLength(3);
+    });
+
+    it("returns no movements for an empty sheet", () => {
+        expect(new SheetQifParser(schema).parse({})).toEqual([]);
     });
 });
 

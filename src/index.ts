@@ -74,11 +74,15 @@ function importFiles(filePaths: string[]) {
 }
 
 function importFile(filename: string, file: QifFile) {
+    // Loading a file again refreshes its data without listing it twice
+    if (!fileList[filename]) {
+        fileListElement.appendChild(createNewListItemElement(filename, file));
+    }
     fileList[filename] = file;
-    fileListElement.appendChild(createNewListItemElement(filename, file));
 }
 
 function removeListItem(item: HTMLElement) {
+    delete fileList[item.dataset.filename];
     fileListElement.removeChild(item);
     checkSave();
 }
@@ -94,10 +98,11 @@ function createNewListItemElement(text: string, file: QifFile): HTMLElement {
     const listItemElement = document.createElement("li");
     const removeBtnElement = createRemoveButton(listItemElement);
 
-    linkElement.innerHTML = text;
+    linkElement.textContent = text;
     // IPC cannot clone the model methods, so only plain data is sent
     linkElement.onclick = () => ipcRenderer.send("window:detail", text, JSON.parse(JSON.stringify(fileList[text])));
     linkElement.href = "#!";
+    listItemElement.dataset.filename = text;
     listItemElement.appendChild(removeBtnElement);
     listItemElement.appendChild(linkElement);
     listItemElement.classList.add("collection-item");
