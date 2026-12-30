@@ -26,7 +26,7 @@ describe("QifDetail", () => {
     });
 
     it("serialises type followed by value", () => {
-        expect(detail(QifDetailType.P, "Compra").toString()).toBe("PCompra");
+        expect(detail(QifDetailType.P, "Purchase").toString()).toBe("PPurchase");
     });
 });
 

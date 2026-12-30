@@ -12,16 +12,16 @@ const parse = (rows: any[][]) => new SheetQifParser(schema).parse(sheet(rows));
 
 describe("SheetQifParser", () => {
     it("maps the three columns and converts a text date", () => {
-        const [line] = parse([["05/03/2022", "Nómina", 1500.25]]);
-        expect(line.toString()).toBe("D03/05/2022\nPNómina\nT1500.25\n");
+        const [line] = parse([["05/03/2022", "Salary", 1500.25]]);
+        expect(line.toString()).toBe("D03/05/2022\nPSalary\nT1500.25\n");
     });
 
     it("keeps negative amounts", () => {
-        expect(parse([["19/11/2022", "Compra", -30]])[0].details[2].value).toBe("-30");
+        expect(parse([["19/11/2022", "Purchase", -30]])[0].details[2].value).toBe("-30");
     });
 
     it("keeps a zero amount", () => {
-        expect(parse([["19/11/2022", "Ajuste", 0]])[0].details[2].value).toBe("0");
+        expect(parse([["19/11/2022", "Adjustment", 0]])[0].details[2].value).toBe("0");
     });
 
     it("preserves row order", () => {
@@ -34,7 +34,7 @@ describe("SheetQifParser", () => {
     });
 
     it("converts a real Excel date cell", () => {
-        const [line] = parse([[new Date(2022, 2, 5), "Compra", -1]]);
+        const [line] = parse([[new Date(2022, 2, 5), "Purchase", -1]]);
         expect(line.details[0].value).toBe("03/05/2022");
     });
 

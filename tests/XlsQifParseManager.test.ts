@@ -21,7 +21,7 @@ describe("XlsQifParseManager", () => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), "qif-"));
         source = path.join(dir, "movements.xlsx");
         const wb = utils.book_new();
-        utils.book_append_sheet(wb, utils.aoa_to_sheet([["05/03/2022", "Compra", -10]]), "s");
+        utils.book_append_sheet(wb, utils.aoa_to_sheet([["05/03/2022", "Purchase", -10]]), "s");
         writeFile(wb, source);
     });
 
@@ -33,7 +33,7 @@ describe("XlsQifParseManager", () => {
 
     afterEach(() => write.mockRestore());
 
-    const expected = "!Type:Bank\nD03/05/2022\nPCompra\nT-10\n^\n";
+    const expected = "!Type:Bank\nD03/05/2022\nPPurchase\nT-10\n^\n";
 
     it("imports an xlsx file with the requested account type", () => {
         expect(manager.import(source, QifFileType.Bank).toString()).toBe(expected);
@@ -52,7 +52,7 @@ describe("XlsQifParseManager", () => {
     it("merges several files under a single header", () => {
         const file = manager.import(source, QifFileType.Bank);
         manager.convertFiles([file, file], "out.qif");
-        const movement = "D03/05/2022\nPCompra\nT-10\n^\n";
+        const movement = "D03/05/2022\nPPurchase\nT-10\n^\n";
         expect(write.mock.calls[0][1]).toBe("!Type:Bank\n" + movement + movement);
     });
 

@@ -55,7 +55,7 @@ async function connect() {
 
 (async () => {
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["05/03/2022", "Compra", -10]]), "s");
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["05/03/2022", "Purchase", -10]]), "s");
     XLSX.writeFile(workbook, input);
 
     const app = spawn(exe, [...extraArgs, `--inspect=${PORT}`], { stdio: "inherit" });
@@ -78,7 +78,7 @@ async function connect() {
 
         await evaluate(`await run(main(), "document.getElementById('btnSave').click()")`);
         const qif = await until("the QIF file", async () => fs.readFileSync(output, "utf8"));
-        assert.strictEqual(qif, "!Type:Bank\nD03/05/2022\nPCompra\nT10\n^\n");
+        assert.strictEqual(qif, "!Type:Bank\nD03/05/2022\nPPurchase\nT10\n^\n");
         console.log("OK: the packaged application produced the expected QIF");
         evaluate("electron.app.exit(0)").catch(() => undefined);
         await wait(2000);
