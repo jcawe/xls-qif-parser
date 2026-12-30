@@ -1,4 +1,4 @@
-import { ipcRenderer, remote } from "electron";
+import { ipcRenderer } from "electron";
 import { XlsQifParseManager } from "./Managers/XlsQifParseManager";
 import { QifDetailType } from "./Models/QifDetail";
 import { QifFile, QifFileType } from "./Models/QifFile";
@@ -6,7 +6,6 @@ import { IXlsQifSchema } from "./Parsers/IXlsQifSchema";
 import { SheetQifParser } from "./Parsers/SheetQifParser";
 import { XlsQifParser } from "./Parsers/XlsQifParser";
 
-const dialog = remote.dialog;
 const fileListElement = document.getElementById("fileList");
 const btnAddElement = document.getElementById("btnAdd");
 const btnClearElement = document.getElementById("btnClear");
@@ -35,7 +34,8 @@ function checkSave() {
 }
 
 async function save() {
-    const { filePath: filename } = await dialog.showSaveDialog(
+    const { filePath: filename } = await ipcRenderer.invoke(
+        "dialog:save",
         {
             filters: [{ name: "Qif format", extensions: ["qif"] }],
 
@@ -54,7 +54,8 @@ async function save() {
 }
 
 async function addNewFile() {
-    const { filePaths } = await dialog.showOpenDialog(
+    const { filePaths } = await ipcRenderer.invoke(
+        "dialog:open",
         {
             filters: [{ name: "Excel (xlsx)", extensions: ["xlsx"] }],
             properties: ["multiSelections"],
@@ -94,7 +95,8 @@ function createNewListItemElement(text: string, file: QifFile): HTMLElement {
     const removeBtnElement = createRemoveButton(listItemElement);
 
     linkElement.innerHTML = text;
-    linkElement.onclick = () => ipcRenderer.send("window:detail", text, fileList[text]);
+    // IPC cannot clone the model methods, so only plain data is sent
+    linkElement.onclick = () => ipcRenderer.send("window:detail", text, JSON.parse(JSON.stringify(fileList[text])));
     linkElement.href = "#!";
     listItemElement.appendChild(removeBtnElement);
     listItemElement.appendChild(linkElement);

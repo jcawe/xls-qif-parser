@@ -1,0 +1,45 @@
+name: Build and test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win portable
+            artifact: release/*.exe
+          - os: ubuntu-latest
+            target: --linux AppImage
+            artifact: release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx electron-builder ${{ matrix.target }} --x64 --publish never
+
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        run: node tests/e2e/smoke.js "release/xlsqifparser 2.0.0.exe"
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node tests/e2e/smoke.js release/linux-unpacked/xlsqifparser --no-sandbox
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}
+          path: ${{ matrix.artifact }}

@@ -8,9 +8,13 @@
     "xlsx": "^0.17.0"
   },
   "devDependencies": {
-    "electron": "^18.3.7",
-    "electron-builder": "^22.8.1",
-    "typescript": "^3.9.7"
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.16",
+    "typescript": "5.9"
   },
   "build": {
     "files": {
@@ -18,12 +22,16 @@
         "dist/**",
         "views/**"
       ]
+    },
+    "directories": {
+      "output": "release"
     }
   },
   "scripts": {
     "build": "tsc",
-    "start": "npm run build && electron ./dist/main.js --inspect=9229 --debug-brk",
-    "pack": "npm run build && electron-builder --dir"
+    "start": "npm run build && electron ./dist/main.js --inspect=9229",
+    "pack": "npm run build && electron-builder --dir",
+    "test": "jest"
   },
   "repository": {
     "type": "git",
@@ -34,5 +42,18 @@
   "bugs": {
     "url": "https://github.com/jcawe/xls-qif-parser/issues"
   },
-  "homepage": "https://github.com/jcawe/xls-qif-parser#readme"
+  "homepage": "https://github.com/jcawe/xls-qif-parser#readme",
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ],
+    "collectCoverageFrom": [
+      "src/{Models,Parsers,Managers}/**/*.ts"
+    ]
+  },
+  "engines": {
+    "node": ">=26"
+  }
 }

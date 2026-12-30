@@ -35,7 +35,11 @@ export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
         detail.type = this.schema[col];
 
         if (this.schema[col] === QifDetailType.D) {
-            detail.value = moment(cell.v.toString(), "DD/MM/YYYY").format("MM/DD/YYYY");
+            // Date cells already hold a Date; text cells are expected as DD/MM/YYYY
+            const date = cell.v instanceof Date
+                ? moment(cell.v).add(12, "hours") // margin for timezone offsets
+                : moment(String(cell.v), "DD/MM/YYYY");
+            detail.value = date.format("MM/DD/YYYY");
         } else { detail.value = cell.v.toString(); }
 
         return detail;
