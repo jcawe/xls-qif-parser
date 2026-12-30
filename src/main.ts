@@ -13,7 +13,7 @@ const menuTemplate: Electron.MenuItemConstructorOptions = {
     {
       label: "Open Devpanel",
       click(_, focusedWindow) {
-        focusedWindow.webContents.openDevTools();
+        (focusedWindow as BrowserWindow).webContents.openDevTools();
       },
     },
   ],
