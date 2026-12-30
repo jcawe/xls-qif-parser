@@ -21,6 +21,9 @@
         "dist/**",
         "views/**"
       ]
+    },
+    "directories": {
+      "output": "release"
     }
   },
   "scripts": {
