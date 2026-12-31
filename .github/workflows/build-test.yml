@@ -3,6 +3,7 @@ name: Build and test
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -33,7 +34,8 @@ jobs:
 
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
-        run: node tests/e2e/smoke.js "release/xlsqifparser 2.0.0.exe"
+        shell: bash
+        run: node tests/e2e/smoke.js "release/xlsqifparser_v$(node -p "require('./package.json').version")_windows.exe"
 
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
