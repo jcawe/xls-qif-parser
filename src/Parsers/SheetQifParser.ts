@@ -14,16 +14,19 @@ export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
 
     public parse(data: WorkSheet): QifLine[] {
         const lines: QifLine[] = [];
+
+        if (!data["!ref"]) { return lines; }
+
         const ref = utils.decode_range(data["!ref"]);
+        const columns = Object.keys(this.schema).map(Number);
 
         for (let row = ref.s.r; row <= ref.e.r; row++) {
+            const cells: CellObject[] = columns.map((col) => data[utils.encode_cell({ c: col, r: row })]);
+
+            if (cells.every((cell) => this.isEmpty(cell))) { continue; }
+
             const line = new QifLine();
-            for (let col = ref.s.c; col <= ref.e.c; col++) {
-                const cellAddress: string = utils.encode_cell({ c: col, r: row });
-                const cell: CellObject = data[cellAddress];
-                const detail = this.createDetail(cell, col);
-                line.details.push(detail);
-            }
+            line.details = columns.map((col, i) => this.createDetail(cells[i], col));
             lines.push(line);
         }
 
@@ -34,7 +37,9 @@ export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
         const detail = new QifDetail();
         detail.type = this.schema[col];
 
-        if (this.schema[col] === QifDetailType.D) {
+        if (this.isEmpty(cell)) {
+            detail.value = "";
+        } else if (this.schema[col] === QifDetailType.D) {
             // Date cells already hold a Date; text cells are expected as DD/MM/YYYY
             const date = cell.v instanceof Date
                 ? moment(cell.v).add(12, "hours") // margin for timezone offsets
@@ -43,5 +48,9 @@ export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
         } else { detail.value = cell.v.toString(); }
 
         return detail;
+    }
+
+    private isEmpty(cell: CellObject): boolean {
+        return !cell || cell.v === undefined || cell.v === null || cell.v === "";
     }
 }

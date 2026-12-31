@@ -18,10 +18,10 @@ ipcRenderer.on("load", (e, text: string, file: QifFile) => {
         const row = tableElement.insertRow();
         line.details.forEach((detail) => {
             const cell = row.insertCell();
-            cell.innerHTML = detail.value;
+            cell.textContent = detail.value;
             changeRowColor(cell, row);
             cell.onchange = () => {
-                detail.value = cell.innerHTML;
+                detail.value = cell.textContent;
                 changeRowColor(cell, row);
             };
         });
@@ -30,7 +30,7 @@ ipcRenderer.on("load", (e, text: string, file: QifFile) => {
 });
 
 function changeRowColor(cell: HTMLTableCellElement, row: HTMLTableRowElement) {
-    if ((+cell.innerHTML) < 0) {
+    if ((+cell.textContent) < 0) {
         row.classList.add("red");
         row.classList.add("lighten-4");
     } else {
@@ -57,8 +57,10 @@ function createButton(row: HTMLTableRowElement): HTMLElement {
     iconElement.classList.add("small");
     iconElement.innerHTML = "autorenew";
     btnElement.onclick = () => {
-        row.cells[2].innerHTML = (-row.cells[2].innerHTML).toString();
-        row.cells[2].onchange(null);
+        const amount = row.cells[2];
+        if (!amount.textContent) { return; }
+        amount.textContent = (-amount.textContent).toString();
+        amount.onchange(null);
     };
     btnElement.classList.add("btn-floating");
     btnElement.classList.add("btn-small");
