@@ -1,13 +1,14 @@
 name: Claude issue agent
 
-# Adding the "claude" label to an issue starts the agent
+# The repository owner starts the agent by adding the "claude" label to an issue
 on:
   issues:
     types: [labeled]
 
 jobs:
   implement:
-    if: github.event.label.name == 'claude'
+    # Anyone with triage access can add labels, so also require the owner
+    if: github.event.label.name == 'claude' && github.event.sender.login == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:

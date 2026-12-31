@@ -31,6 +31,7 @@ describe("check-coverage", () => {
 
     it("tells interfaces apart from executable code", () => {
         expect(hasCode("export interface A { b: string; }")).toBe(false);
+        expect(hasCode("// note\nexport interface A { b: string; }")).toBe(false);
         expect(hasCode("export const a = 1;")).toBe(true);
     });
 

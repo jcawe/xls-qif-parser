@@ -10,7 +10,7 @@ const METRICS = ["lines", "statements", "functions", "branches"];
 
 // Jest reports nothing for files without executable code, such as interfaces
 function hasCode(source) {
-    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, removeComments: true } });
 
     return outputText
         .replace('"use strict";', "")
