@@ -1,19 +1,11 @@
 #!/usr/bin/env bash
-# Creates or refreshes the draft release for the version in package.json.
-# Usage: draft-release.sh <directory with the executables>
+# Creates the draft release for VERSION and removes the drafts it replaces.
+# Usage: VERSION=1.2.3 draft-release.sh <directory with the executables>
 set -euo pipefail
 
 assets_dir="$1"
-version=$(node -p "require('./package.json').version")
-tag="v$version"
+tag="v$VERSION"
 notes=$(mktemp)
-
-draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo "missing")
-
-if [ "$draft" = "false" ]; then
-    echo "::warning::$tag is already published. Bump the version in package.json to get a new draft."
-    exit 0
-fi
 
 previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
 {
@@ -22,11 +14,13 @@ previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --j
         ${previous:+"$previous..HEAD"}
 } > "$notes"
 
-options=(--title "Version $version" --notes-file "$notes" --target "$GITHUB_SHA")
+# Only drafts made by this script: their title is "Version <tag without v>"
+replaced=$(gh release list --limit 100 --json tagName,name,isDraft \
+    --jq '.[] | select(.isDraft and .name == "Version " + (.tagName | ltrimstr("v"))) | .tagName')
 
-if [ "$draft" = "true" ]; then
-    gh release edit "$tag" "${options[@]}"
-    gh release upload "$tag" "$assets_dir"/* --clobber
-else
-    gh release create "$tag" "$assets_dir"/* --draft "${options[@]}"
-fi
+gh release create "$tag" "$assets_dir"/* --draft --title "Version $VERSION" --notes-file "$notes" --target "$GITHUB_SHA"
+
+# The new draft exists at this point, so it is safe to delete the old ones
+for old in $replaced; do
+    if [ "$old" != "$tag" ]; then gh release delete "$old" --yes; fi
+done

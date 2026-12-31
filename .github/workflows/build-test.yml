@@ -4,6 +4,10 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version:
+        description: Version to build, instead of the one in package.json
+        type: string
 
 permissions:
   contents: read
@@ -28,6 +32,12 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci
+      - name: Set version
+        if: inputs.version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm test
       - run: npm run build
       - run: npx electron-builder ${{ matrix.target }} --x64 --publish never
