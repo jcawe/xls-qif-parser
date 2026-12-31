@@ -1,6 +1,6 @@
 name: Draft release
 
-# Every merge into master gets a new version number and replaces the draft release
+# Every merge into master refreshes the draft release of the current version
 on:
   push:
     branches: [ master ]
@@ -12,32 +12,11 @@ concurrency:
   group: draft-release
 
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # draft releases are only listed with write access
-    outputs:
-      version: ${{ steps.next.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - id: next
-        run: |
-          version=$(bash .github/scripts/next-version.sh)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   build:
-    needs: version
     uses: ./.github/workflows/build-test.yml
-    with:
-      version: ${{ needs.version.outputs.version }}
 
   draft:
-    needs: [ version, build ]
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,5 +37,4 @@ jobs:
 
       - run: bash .github/scripts/draft-release.sh assets
         env:
-          VERSION: ${{ needs.version.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
