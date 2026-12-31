@@ -8,7 +8,4 @@ export class QifDetail {
         this.type = detail ? detail.type : null;
         this.value = detail ? detail.value : null;
     }
-    public toString = (): string => {
-        return this.type + this.value;
-    }
 }

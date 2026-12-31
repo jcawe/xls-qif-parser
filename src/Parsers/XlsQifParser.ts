@@ -1,11 +1,11 @@
-import { WorkBook } from "xlsx";
+import { WorkBook, WorkSheet } from "xlsx";
 import { QifFile } from "../Models/QifFile";
+import { QifLine } from "../Models/QifLine";
 import { IParser } from "./IParser";
-import { SheetQifParser } from "./SheetQifParser";
 
 export class XlsQifParser implements IParser<WorkBook, QifFile> {
-    public sheetParser: SheetQifParser;
-    constructor(sheetParser: SheetQifParser) {
+    public sheetParser: IParser<WorkSheet, QifLine[]>;
+    constructor(sheetParser: IParser<WorkSheet, QifLine[]>) {
         this.sheetParser = sheetParser;
     }
 

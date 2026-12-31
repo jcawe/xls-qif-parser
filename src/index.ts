@@ -1,10 +1,13 @@
 import { ipcRenderer } from "electron";
+import { FsFileWriter } from "./IO/FsFileWriter";
+import { XlsxWorkbookReader } from "./IO/XlsxWorkbookReader";
 import { XlsQifParseManager } from "./Managers/XlsQifParseManager";
 import { QifDetailType } from "./Models/QifDetail";
 import { QifFile, QifFileType } from "./Models/QifFile";
 import { IXlsQifSchema } from "./Parsers/IXlsQifSchema";
 import { SheetQifParser } from "./Parsers/SheetQifParser";
 import { XlsQifParser } from "./Parsers/XlsQifParser";
+import { QifSerializer } from "./Serializers/QifSerializer";
 
 const fileListElement = document.getElementById("fileList");
 const btnAddElement = document.getElementById("btnAdd");
@@ -15,7 +18,12 @@ schema[0] = QifDetailType.D;
 schema[1] = QifDetailType.P;
 schema[2] = QifDetailType.T;
 
-const manager = new XlsQifParseManager(new XlsQifParser(new SheetQifParser(schema)));
+const manager = new XlsQifParseManager(
+    new XlsQifParser(new SheetQifParser(schema)),
+    new XlsxWorkbookReader(),
+    new QifSerializer(),
+    new FsFileWriter(),
+);
 
 btnAddElement.onclick = addNewFile;
 btnClearElement.onclick = removeAllListItems;

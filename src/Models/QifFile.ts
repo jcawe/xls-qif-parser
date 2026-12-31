@@ -16,14 +16,4 @@ export class QifFile {
             });
         }
     }
-
-    public toString = (): string => {
-        let result = "!Type:" + this.type + "\n";
-
-        this.lines.forEach((line) => {
-            result += line.toString() + "^" + "\n";
-        });
-
-        return result;
-    }
 }

@@ -1,14 +1,14 @@
-import * as moment from "moment";
 import { CellObject, utils, WorkSheet } from "xlsx";
-import { QifDetail, QifDetailType } from "../Models/QifDetail";
+import { QifDetail } from "../Models/QifDetail";
 import { QifLine } from "../Models/QifLine";
+import { CellFormatters, defaultFormatters, formatText } from "./Formatters/formatters";
 import { IParser } from "./IParser";
 import { IXlsQifSchema } from "./IXlsQifSchema";
 
 export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
     public schema: IXlsQifSchema;
 
-    constructor(schema: IXlsQifSchema) {
+    constructor(schema: IXlsQifSchema, private formatters: CellFormatters = defaultFormatters) {
         this.schema = schema;
     }
 
@@ -37,15 +37,8 @@ export class SheetQifParser implements IParser<WorkSheet, QifLine[]> {
         const detail = new QifDetail();
         detail.type = this.schema[col];
 
-        if (this.isEmpty(cell)) {
-            detail.value = "";
-        } else if (this.schema[col] === QifDetailType.D) {
-            // Date cells already hold a Date; text cells are expected as DD/MM/YYYY
-            const date = cell.v instanceof Date
-                ? moment(cell.v).add(12, "hours") // margin for timezone offsets
-                : moment(String(cell.v), "DD/MM/YYYY");
-            detail.value = date.format("MM/DD/YYYY");
-        } else { detail.value = cell.v.toString(); }
+        const format = this.formatters[detail.type] || formatText;
+        detail.value = this.isEmpty(cell) ? "" : format(cell.v);
 
         return detail;
     }
