@@ -11,12 +11,4 @@ export class QifLine {
             });
         }
     }
-    public toString = (): string => {
-        let result = "";
-        this.details.forEach((detail) => {
-            result += detail + "\n";
-        });
-
-        return result;
-    }
 }

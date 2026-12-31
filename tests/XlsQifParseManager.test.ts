@@ -2,15 +2,21 @@ import fs = require("fs");
 import os = require("os");
 import path = require("path");
 import { utils, writeFile } from "xlsx";
+import { FsFileWriter } from "../src/IO/FsFileWriter";
+import { XlsxWorkbookReader } from "../src/IO/XlsxWorkbookReader";
 import { XlsQifParseManager } from "../src/Managers/XlsQifParseManager";
 import { QifDetailType } from "../src/Models/QifDetail";
 import { QifFileType } from "../src/Models/QifFile";
 import { SheetQifParser } from "../src/Parsers/SheetQifParser";
 import { XlsQifParser } from "../src/Parsers/XlsQifParser";
+import { QifSerializer } from "../src/Serializers/QifSerializer";
 
-const manager = new XlsQifParseManager(new XlsQifParser(new SheetQifParser(
-    { 0: QifDetailType.D, 1: QifDetailType.P, 2: QifDetailType.T },
-)));
+const manager = new XlsQifParseManager(
+    new XlsQifParser(new SheetQifParser({ 0: QifDetailType.D, 1: QifDetailType.P, 2: QifDetailType.T })),
+    new XlsxWorkbookReader(),
+    new QifSerializer(),
+    new FsFileWriter(),
+);
 
 describe("XlsQifParseManager", () => {
     let dir: string;
@@ -36,7 +42,7 @@ describe("XlsQifParseManager", () => {
     const expected = "!Type:Bank\nD03/05/2022\nPPurchase\nT-10\n^\n";
 
     it("imports an xlsx file with the requested account type", () => {
-        expect(manager.import(source, QifFileType.Bank).toString()).toBe(expected);
+        expect(new QifSerializer().serialize(manager.import(source, QifFileType.Bank))).toBe(expected);
     });
 
     it("converts from source to destination", () => {
