@@ -1,0 +1,24 @@
+name: Coverage
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # needed to list the files changed by the pull request
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run test:coverage
+      - run: npm run check:coverage -- "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
