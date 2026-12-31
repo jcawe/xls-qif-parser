@@ -3,18 +3,31 @@
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const ts = require("typescript");
 
 const MINIMUM = 80;
 const METRICS = ["lines", "statements", "functions", "branches"];
 
-function findFailures(summary, files, root) {
+// Jest reports nothing for files without executable code, such as interfaces
+function hasCode(source) {
+    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+
+    return outputText
+        .replace('"use strict";', "")
+        .replace('Object.defineProperty(exports, "__esModule", { value: true });', "")
+        .trim() !== "";
+}
+
+const fileHasCode = (file) => hasCode(fs.readFileSync(file, "utf8"));
+
+function findFailures(summary, files, root, needsCoverage = fileHasCode) {
     const failures = [];
 
     files.forEach((file) => {
         const entry = summary[path.resolve(root, file)];
 
         if (!entry) {
-            failures.push(`${file}: no coverage data`);
+            if (needsCoverage(file)) { failures.push(`${file}: no coverage data`); }
             return;
         }
 
@@ -48,4 +61,4 @@ function main() {
 
 if (require.main === module) { main(); }
 
-module.exports = { findFailures };
+module.exports = { findFailures, hasCode };

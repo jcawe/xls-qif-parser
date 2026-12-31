@@ -1,5 +1,5 @@
 const path = require("path");
-const { findFailures } = require("../scripts/check-coverage");
+const { findFailures, hasCode } = require("../scripts/check-coverage");
 
 const metric = (pct: number, total = 10) => ({ pct, total });
 const entry = (pct: number) => ({
@@ -22,7 +22,16 @@ describe("check-coverage", () => {
     });
 
     it("reports a changed file without coverage data", () => {
-        expect(findFailures({}, ["src/a.ts"], "/repo")).toEqual(["src/a.ts: no coverage data"]);
+        expect(findFailures({}, ["src/a.ts"], "/repo", () => true)).toEqual(["src/a.ts: no coverage data"]);
+    });
+
+    it("accepts a file without executable code", () => {
+        expect(findFailures({}, ["src/a.ts"], "/repo", () => false)).toEqual([]);
+    });
+
+    it("tells interfaces apart from executable code", () => {
+        expect(hasCode("export interface A { b: string; }")).toBe(false);
+        expect(hasCode("export const a = 1;")).toBe(true);
     });
 
     it("ignores files that did not change", () => {
