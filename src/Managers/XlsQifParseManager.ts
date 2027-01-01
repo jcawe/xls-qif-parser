@@ -1,14 +1,13 @@
-import { WorkBook } from "xlsx";
 import { IFileWriter } from "../IO/IFileWriter";
-import { IWorkbookReader } from "../IO/IWorkbookReader";
+import { IWorkbookReader, Workbook } from "../IO/IWorkbookReader";
 import { QifFile, QifFileType } from "../Models/QifFile";
 import { IParser } from "../Parsers/IParser";
 import { ISerializer } from "../Serializers/ISerializer";
 
 export class XlsQifParseManager {
-    public parser: IParser<WorkBook, QifFile>;
+    public parser: IParser<Workbook, QifFile>;
     constructor(
-        parser: IParser<WorkBook, QifFile>,
+        parser: IParser<Workbook, QifFile>,
         private reader: IWorkbookReader,
         private serializer: ISerializer<QifFile>,
         private writer: IFileWriter,
@@ -16,8 +15,8 @@ export class XlsQifParseManager {
         this.parser = parser;
     }
 
-    public convert(srcPath: string, destPath: string, fileType: QifFileType) {
-        const file = this.import(srcPath, fileType);
+    public async convert(srcPath: string, destPath: string, fileType: QifFileType): Promise<void> {
+        const file = await this.import(srcPath, fileType);
 
         this.writeFile(file, destPath);
     }
@@ -30,8 +29,8 @@ export class XlsQifParseManager {
         this.writeFile(this.joinFiles(files, files[0].type), destPath);
     }
 
-    public import(srcPath: string, fileType: QifFileType): QifFile {
-        const file = this.parser.parse(this.reader.read(srcPath));
+    public async import(srcPath: string, fileType: QifFileType): Promise<QifFile> {
+        const file = this.parser.parse(await this.reader.read(srcPath));
         file.type = fileType;
 
         return file;

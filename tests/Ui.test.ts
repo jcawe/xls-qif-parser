@@ -1,4 +1,4 @@
-import { utils } from "xlsx";
+export {};
 
 const handlers: { [channel: string]: (...args: any[]) => void } = {};
 const ipc = {
@@ -11,7 +11,7 @@ let sheet: any;
 
 jest.mock("electron", () => ({ ipcRenderer: ipc }));
 jest.mock("../src/IO/XlsxWorkbookReader", () => ({
-    XlsxWorkbookReader: class { public read() { return { SheetNames: ["s"], Sheets: { s: sheet } }; } },
+    XlsxWorkbookReader: class { public async read() { return [sheet]; } },
 }));
 jest.mock("../src/IO/FsFileWriter", () => ({
     FsFileWriter: class { public write(_path: string, content: string) { written.push(content); } },
@@ -75,7 +75,7 @@ describe("index view", () => {
     });
 
     async function load(rows: any[][]) {
-        sheet = utils.aoa_to_sheet(rows);
+        sheet = rows;
         ipc.invoke.mockImplementation(async (channel: string) =>
             channel === "dialog:open" ? { filePaths: ["a.xlsx"] } : { filePath: "out.qif" });
         await elements.btnAdd.onclick();

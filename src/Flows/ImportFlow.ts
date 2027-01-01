@@ -14,18 +14,19 @@ export class ImportFlow {
     ) { }
 
     public async run(): Promise<void> {
-        this.importAll(await this.dialogs.chooseFilesToOpen());
+        await this.importAll(await this.dialogs.chooseFilesToOpen());
     }
 
-    public importAll(filePaths: string[]): void {
-        filePaths.forEach((filePath) => {
-            const file = this.importer.import(filePath, QifFileType.Bank);
+    public async importAll(filePaths: string[]): Promise<void> {
+        // Files are read one after another so they are listed in the order they were chosen
+        for (const filePath of filePaths) {
+            const file = await this.importer.import(filePath, QifFileType.Bank);
             // Loading a file again refreshes its data without listing it twice
             if (!this.files.has(filePath)) {
                 this.view.add(filePath);
             }
             this.files.set(filePath, file);
-        });
+        }
         this.view.updateSaveButton();
     }
 }

@@ -7,7 +7,8 @@ const { spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const XLSX = require("xlsx");
+const writeModule = require("write-excel-file/universal");
+const writeXlsxFile = writeModule.default || writeModule;
 
 const [exe, ...extraArgs] = process.argv.slice(2);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qif-e2e-"));
@@ -58,13 +59,12 @@ async function connect() {
 }
 
 (async () => {
-    const createWorkbook = (file, rows) => {
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "s");
-        XLSX.writeFile(workbook, file);
+    const createWorkbook = async (file, rows) => {
+        const blob = await writeXlsxFile([{ sheet: "s", data: rows }]).toBlob();
+        fs.writeFileSync(file, Buffer.from(await blob.arrayBuffer()));
     };
-    createWorkbook(input, [["05/03/2022", concept, -10]]);
-    createWorkbook(discarded, [["06/03/2022", "Discarded", -99]]);
+    await createWorkbook(input, [["05/03/2022", concept, -10]]);
+    await createWorkbook(discarded, [["06/03/2022", "Discarded", -99]]);
 
     const app = spawn(exe, [...extraArgs, `--inspect=${PORT}`], { stdio: "inherit" });
     try {
