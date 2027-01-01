@@ -1,17 +1,18 @@
 import * as moment from "moment";
-import { CellObject } from "xlsx";
+import { CellValue } from "../../IO/IWorkbookReader";
 import { QifDetailType } from "../../Models/QifDetail";
 
-export type CellFormatter = (value: CellObject["v"]) => string;
+export type CellFormatter = (value: CellValue) => string;
 
 export type CellFormatters = Partial<Record<QifDetailType, CellFormatter>>;
 
 export const formatText: CellFormatter = (value) => value.toString();
 
-// Date cells already hold a Date; text cells are expected as DD/MM/YYYY
+// Date cells hold a Date in UTC, so the UTC fields are the day written in the workbook
+// whatever the time zone of the computer. Text cells are expected as DD/MM/YYYY.
 export const formatDate: CellFormatter = (value) => {
     const date = value instanceof Date
-        ? moment(value).add(12, "hours") // margin for timezone offsets
+        ? moment.utc(value)
         : moment(String(value), "DD/MM/YYYY");
 
     return date.format("MM/DD/YYYY");

@@ -41,7 +41,7 @@ describe("ImportFlow", () => {
     function setup(paths: string[]) {
         const files = new LoadedFiles();
         const view: any = { add: jest.fn(), updateSaveButton: jest.fn() };
-        const importer = { import: jest.fn(() => new QifFile()) };
+        const importer = { import: jest.fn(async (_path: string, _type: QifFileType) => new QifFile()) };
         const dialogs: any = { chooseFilesToOpen: jest.fn(async () => paths) };
 
         return { dialogs, files, flow: new ImportFlow(dialogs, importer, files, view), importer, view };
@@ -54,6 +54,22 @@ describe("ImportFlow", () => {
         expect(view.add).toHaveBeenCalledTimes(2);
         expect(files.names()).toEqual(["a.xlsx", "b.xlsx"]);
         expect(view.updateSaveButton).toHaveBeenCalled();
+    });
+
+    it("lists the files in the order they were chosen even if a later one is read faster", async () => {
+        const { flow, importer, view } = setup(["slow.xlsx", "fast.xlsx"]);
+        importer.import.mockImplementation((p: string) =>
+            new Promise<QifFile>((resolve) => setTimeout(() => resolve(new QifFile()), p === "slow.xlsx" ? 20 : 0)));
+        await flow.run();
+        expect(view.add.mock.calls.map((c: string[]) => c[0])).toEqual(["slow.xlsx", "fast.xlsx"]);
+    });
+
+    it("does not list a file that cannot be read and reports the error", async () => {
+        const { flow, importer, view, files } = setup(["bad.xlsx"]);
+        importer.import.mockRejectedValue(new Error("corrupt"));
+        await expect(flow.run()).rejects.toThrow("corrupt");
+        expect(view.add).not.toHaveBeenCalled();
+        expect(files.has("bad.xlsx")).toBe(false);
     });
 
     it("refreshes a file loaded again without listing it twice", async () => {

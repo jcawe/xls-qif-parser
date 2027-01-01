@@ -8,6 +8,7 @@
       "target": "es5",
       "types": ["node", "jest"],
       "paths": {
+        "read-excel-file/node": ["node_modules/read-excel-file/node/index.d.ts"],
         "*": ["node_modules/*"]
       }
     },
