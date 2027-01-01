@@ -8,6 +8,7 @@ import { IXlsQifSchema } from "./Parsers/IXlsQifSchema";
 import { SheetQifParser } from "./Parsers/SheetQifParser";
 import { XlsQifParser } from "./Parsers/XlsQifParser";
 import { QifSerializer } from "./Serializers/QifSerializer";
+import { MovementValidator } from "./Validation/MovementValidator";
 
 const fileListElement = document.getElementById("fileList");
 const btnAddElement = document.getElementById("btnAdd");
@@ -25,6 +26,8 @@ const manager = new XlsQifParseManager(
     new FsFileWriter(),
 );
 
+const validator = new MovementValidator();
+
 btnAddElement.onclick = addNewFile;
 btnClearElement.onclick = removeAllListItems;
 btnSaveElement.onclick = save;
@@ -41,7 +44,33 @@ function checkSave() {
     }
 }
 
+function openDetail(filename: string) {
+    // IPC cannot clone the model methods, so only plain data is sent
+    ipcRenderer.send("window:detail", filename, JSON.parse(JSON.stringify(fileList[filename])));
+}
+
+// Warns about movements without date or amount; returns false when the user wants to correct them
+function confirmIncomplete(): boolean {
+    const names = Object.keys(fileList);
+    const count = names.reduce((sum, name) => sum + validator.countIncomplete(fileList[name]), 0);
+
+    if (count === 0) { return true; }
+
+    const skip = confirm(
+        `${count} movement(s) have no date or no amount.\n\n` +
+        "OK: skip them and save the rest.\n" +
+        "Cancel: go back and correct them in the detail view.");
+
+    if (!skip) {
+        openDetail(names.find((name) => validator.countIncomplete(fileList[name]) > 0));
+    }
+
+    return skip;
+}
+
 async function save() {
+    if (!confirmIncomplete()) { return; }
+
     const { filePath: filename } = await ipcRenderer.invoke(
         "dialog:save",
         {
@@ -54,7 +83,7 @@ async function save() {
 
     for (const id in fileList) {
         if (fileList.hasOwnProperty(id)) {
-            files.push(fileList[id]);
+            files.push(validator.removeIncomplete(fileList[id]));
         }
     }
 
@@ -107,8 +136,7 @@ function createNewListItemElement(text: string, file: QifFile): HTMLElement {
     const removeBtnElement = createRemoveButton(listItemElement);
 
     linkElement.textContent = text;
-    // IPC cannot clone the model methods, so only plain data is sent
-    linkElement.onclick = () => ipcRenderer.send("window:detail", text, JSON.parse(JSON.stringify(fileList[text])));
+    linkElement.onclick = () => openDetail(text);
     linkElement.href = "#!";
     listItemElement.dataset.filename = text;
     listItemElement.appendChild(removeBtnElement);
