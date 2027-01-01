@@ -6,11 +6,11 @@ on:
   issues:
     types: [labeled]
   issue_comment:
-    types: [created]
+    types: [created, edited]
   pull_request_review_comment:
-    types: [created]
+    types: [created, edited]
   pull_request_review:
-    types: [submitted]
+    types: [submitted, edited]
 
 jobs:
   implement:
@@ -52,12 +52,14 @@ jobs:
             6. Comment on the issue with a link to the pull request.
           claude_args: |
             --permission-mode default
-            --max-turns 60
+            --max-turns 120
             --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(npm:*),Bash(npx jest:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr list:*)"
 
   respond:
+    # An edit only counts when it adds the mention, so fixing a typo does not run the agent twice
     if: >-
       github.event.sender.login == github.repository_owner &&
+      !contains(github.event.changes.body.from, '@claude') &&
       ((github.event_name == 'issue_comment' && github.event.issue.pull_request &&
       contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
@@ -98,6 +100,9 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The action blocks npm on pull requests opened by bots, which includes the agent's own.
+          # Allow it only there, so the agent can build and test; other bots stay restricted
+          restrict_untrusted_prs: ${{ (github.event.pull_request.user.login || github.event.issue.user.login) != 'claude[bot]' }}
           prompt: |
             ${{ github.repository_owner }} mentioned you on pull request #${{ env.PR }} of ${{ github.repository }}.
             Its branch is already checked out.
@@ -118,7 +123,9 @@ jobs:
                reply in its thread with
                `gh api repos/${{ github.repository }}/pulls/${{ env.PR }}/comments/${{ github.event.comment.in_reply_to_id || github.event.comment.id }}/replies -f body="..."`.
                Otherwise use `gh pr comment ${{ env.PR }}`.
+            5. Never finish without replying. If a command is denied or fails and you cannot complete
+               the request, do not push; reply with what you tried, what blocked you and what is left.
           claude_args: |
             --permission-mode default
-            --max-turns 60
+            --max-turns 120
             --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(npm:*),Bash(npx jest:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ env.PR }}/comments),Bash(gh api repos/${{ github.repository }}/pulls/${{ env.PR }}/comments/${{ github.event.comment.in_reply_to_id || github.event.comment.id }}/replies:*)"
