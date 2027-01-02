@@ -18,6 +18,8 @@ export class SaveFlow {
         if (!this.confirmIncomplete()) { return; }
 
         const filename = await this.dialogs.chooseFileToSave();
+        if (!filename) { return; }
+
         const files = this.files.all().map((file) => this.validator.removeIncomplete(file));
 
         this.exporter.convertFiles(files, filename);
