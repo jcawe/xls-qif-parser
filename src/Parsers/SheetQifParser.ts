@@ -1,5 +1,6 @@
 import { CellValue, SheetRows } from "../IO/IWorkbookReader";
-import { QifDetail } from "../Models/QifDetail";
+import * as moment from "moment";
+import { QifDetail, QifDetailType } from "../Models/QifDetail";
 import { QifLine } from "../Models/QifLine";
 import { CellFormatters, defaultFormatters, formatText } from "./Formatters/formatters";
 import { IParser } from "./IParser";
@@ -20,6 +21,7 @@ export class SheetQifParser implements IParser<SheetRows, QifLine[]> {
             const cells = columns.map((col) => row[col]);
 
             if (cells.every((cell) => this.isEmpty(cell))) { continue; }
+            if (this.isHeader(columns, cells)) { continue; }
 
             const line = new QifLine();
             line.details = columns.map((col, i) => this.createDetail(cells[i], col));
@@ -37,6 +39,16 @@ export class SheetQifParser implements IParser<SheetRows, QifLine[]> {
         detail.value = this.isEmpty(cell) ? "" : format(cell);
 
         return detail;
+    }
+
+    /** A header row has text where a date and an amount are expected, so it is skipped silently. */
+    private isHeader(columns: number[], cells: CellValue[]): boolean {
+        const cellOf = (type: QifDetailType) => cells[columns.findIndex((col) => this.schema[col] === type)];
+        const date = cellOf(QifDetailType.D);
+        const amount = cellOf(QifDetailType.T);
+
+        return typeof date === "string" && !moment(date, "DD/MM/YYYY").isValid()
+            && typeof amount === "string" && amount.trim() !== "" && isNaN(Number(amount.replace(",", ".")));
     }
 
     private isEmpty(cell: CellValue): boolean {

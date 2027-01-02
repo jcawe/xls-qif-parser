@@ -95,6 +95,24 @@ describe("SheetQifParser", () => {
         expect(parser.parse([["x", "rent", 1]])[0].details[1].value).toBe("RENT");
     });
 
+    it("skips a header row without warning", () => {
+        const lines = parse([["Date", "Concept", "Amount"], ["05/03/2022", "Salary", 1500.25]]);
+        expect(lines.map((l) => l.details[1].value)).toEqual(["Salary"]);
+    });
+
+    it("keeps a row with an invalid date and a numeric amount", () => {
+        expect(parse([["soon", "X", 5]])).toHaveLength(1);
+    });
+
+    it("keeps a row whose amount is text that looks like a number", () => {
+        expect(parse([["05/03/2022", "X", "1,5"]])).toHaveLength(1);
+    });
+
+    it("does not treat a schema without date or amount columns as a header", () => {
+        const only = new SheetQifParser({ 1: QifDetailType.P });
+        expect(only.parse([["a", "Concept"]])).toHaveLength(1);
+    });
+
     it("returns no movements for an empty sheet", () => {
         expect(parse([])).toEqual([]);
     });
