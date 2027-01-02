@@ -88,7 +88,7 @@ describe("SaveFlow", () => {
         files.set("ok", fileWith(["01/01/2022", "5"]));
         files.set("bad", fileWith(["01/01/2022", "5"], ["", "7"]));
         const dialogs = {
-            chooseFileToSave: jest.fn(async () => "out.qif"),
+            chooseFileToSave: jest.fn(async (): Promise<string | undefined> => "out.qif"),
             chooseFilesToOpen: jest.fn(),
             confirm: jest.fn(() => confirmAnswer),
         };
@@ -114,6 +114,13 @@ describe("SaveFlow", () => {
         expect(files.get("bad").lines).toHaveLength(2);
     });
 
+    it("does not export when the save dialog is cancelled", async () => {
+        const { flow, exporter, dialogs } = setup(true);
+        dialogs.chooseFileToSave.mockResolvedValue(undefined);
+        await flow.run();
+        expect(exporter.convertFiles).not.toHaveBeenCalled();
+    });
+
     it("opens the detail of the first incomplete file when the user declines", async () => {
         const { flow, exporter, detail, dialogs } = setup(false);
         await flow.run();
@@ -135,6 +142,17 @@ describe("ElectronDialogs", () => {
         expect(await dialogs.chooseFileToSave()).toBe("out.qif");
         expect(dialogs.confirm("sure?")).toBe(true);
         expect(confirmFn).toHaveBeenCalledWith("sure?");
+    });
+});
+
+describe("ElectronDialogs when saving is cancelled", () => {
+    it.each([
+        [{ canceled: true, filePath: "" }],
+        [{ canceled: true, filePath: "out.qif" }],
+        [{ canceled: false, filePath: "" }],
+    ])("returns undefined for %j", async (response) => {
+        const dialogs = new ElectronDialogs({ invoke: jest.fn(async () => response) }, jest.fn());
+        expect(await dialogs.chooseFileToSave()).toBeUndefined();
     });
 });
 

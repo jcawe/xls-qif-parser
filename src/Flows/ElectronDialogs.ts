@@ -16,12 +16,12 @@ export class ElectronDialogs implements IDialogs {
         return filePaths;
     }
 
-    public async chooseFileToSave(): Promise<string> {
-        const { filePath } = await this.ipc.invoke("dialog:save", {
+    public async chooseFileToSave(): Promise<string | undefined> {
+        const { canceled, filePath } = await this.ipc.invoke("dialog:save", {
             filters: [{ name: "Qif format", extensions: ["qif"] }],
         });
 
-        return filePath;
+        return canceled || !filePath ? undefined : filePath;
     }
 
     public confirm(message: string): boolean {
