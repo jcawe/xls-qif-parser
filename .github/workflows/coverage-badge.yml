@@ -1,0 +1,56 @@
+name: Coverage badge
+
+# Every merge into master runs the tests and refreshes the coverage shown in the README
+on:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-badge
+
+jobs:
+  # The "tests" badge of the README finds this job by its name
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run test:coverage
+      - run: node scripts/coverage-badge.js badge/coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-badge
+          path: badge/coverage.json
+
+  # Kept apart so that only this job, which runs no project code, can write to the repository
+  publish:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-badge
+          path: badge
+      # The "badges" branch only holds the latest badge, without history
+      - name: Publish to the badges branch
+        working-directory: badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init --quiet --initial-branch=badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit --quiet -m "Update coverage badge for $GITHUB_SHA"
+          git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" badges
